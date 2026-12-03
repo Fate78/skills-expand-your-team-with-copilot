@@ -169,6 +169,11 @@ section h3 {
   border-color: var(--border-focus);
 }
 
+.activity-card.shared-activity-highlight {
+  border-color: var(--secondary);
+  box-shadow: 0 0 0 2px rgba(255, 111, 0, 0.2);
+}
+
 .activity-card h4 {
   margin-bottom: 8px;
   color: var(--primary);
@@ -188,6 +193,43 @@ section h3 {
   padding-top: 10px;
   display: flex;
   justify-content: center;
+}
+
+.activity-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-light);
+}
+
+.activity-share-actions a,
+.activity-share-actions button {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background-color: var(--background);
+  color: var(--primary);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.activity-share-actions a:hover,
+.activity-share-actions button:hover {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+
+.activity-share-actions a:focus-visible,
+.activity-share-actions button:focus-visible {
+  outline: 2px solid var(--primary-light);
+  outline-offset: 2px;
 }
 
 /* Activity Tag */
