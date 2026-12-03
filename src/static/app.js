@@ -40,6 +40,9 @@ document.addEventListener("DOMContentLoaded", () => {
   let searchQuery = "";
   let currentDay = "";
   let currentTimeRange = "";
+  let pendingSharedActivity = new URLSearchParams(window.location.search).get(
+    "activity"
+  );
 
   // Authentication state
   let currentUser = null;
@@ -472,12 +475,40 @@ document.addEventListener("DOMContentLoaded", () => {
     Object.entries(filteredActivities).forEach(([name, details]) => {
       renderActivityCard(name, details);
     });
+
+    if (pendingSharedActivity) {
+      const sharedCard = Array.from(
+        activitiesList.querySelectorAll(".activity-card")
+      ).find((card) => card.dataset.activity === pendingSharedActivity);
+
+      if (sharedCard) {
+        pendingSharedActivity = null;
+        sharedCard.classList.add("shared-activity-highlight");
+        sharedCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
   }
 
   // Function to render a single activity card
   function renderActivityCard(name, details) {
     const activityCard = document.createElement("div");
     activityCard.className = "activity-card";
+    activityCard.dataset.activity = name;
+
+    const activityUrl = new URL(window.location.href);
+    activityUrl.search = "";
+    activityUrl.hash = "";
+    activityUrl.searchParams.set("activity", name);
+    const shareUrl = activityUrl.toString();
+    const shareText = `${name} at Mergington High School: ${details.description}`;
+    const shareParams = new URLSearchParams({
+      text: `${shareText} ${shareUrl}`,
+    });
+    const facebookParams = new URLSearchParams({ u: shareUrl });
+    const emailParams = new URLSearchParams({
+      subject: `Check out ${name} at Mergington High School`,
+      body: `${shareText}\n${shareUrl}`,
+    });
 
     // Calculate spots and capacity
     const totalSpots = details.max_participants;
@@ -571,7 +602,22 @@ document.addEventListener("DOMContentLoaded", () => {
         `
         }
       </div>
+      <div class="activity-share-actions" role="group" aria-label="Share this activity">
+        <button class="share-native-button" type="button">Share</button>
+        <a href="https://www.facebook.com/sharer/sharer.php?${facebookParams.toString()}" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <a href="https://wa.me/?${shareParams.toString()}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a href="https://twitter.com/intent/tweet?${shareParams.toString()}" target="_blank" rel="noopener noreferrer">X</a>
+        <a href="mailto:?${emailParams.toString()}">Email</a>
+        <button class="copy-link-button" type="button">Copy link</button>
+      </div>
     `;
+
+    activityCard
+      .querySelector(".share-native-button")
+      .addEventListener("click", () => shareActivity(name, details, shareUrl));
+    activityCard
+      .querySelector(".copy-link-button")
+      .addEventListener("click", () => copyActivityLink(shareUrl));
 
     // Add click handlers for delete buttons
     const deleteButtons = activityCard.querySelectorAll(".delete-participant");
@@ -590,6 +636,36 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     activitiesList.appendChild(activityCard);
+  }
+
+  async function shareActivity(name, details, url) {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: name,
+          text: details.description,
+          url,
+        });
+        return;
+      } catch (error) {
+        if (error.name === "AbortError") {
+          return;
+        }
+        console.error("Error sharing activity:", error);
+      }
+    }
+
+    await copyActivityLink(url);
+  }
+
+  async function copyActivityLink(url) {
+    try {
+      await navigator.clipboard.writeText(url);
+      showMessage("Activity link copied to clipboard.", "success");
+    } catch (error) {
+      showMessage("Unable to copy the activity link.", "error");
+      console.error("Error copying activity link:", error);
+    }
   }
 
   // Event listeners for search and filter
